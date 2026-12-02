@@ -1,8 +1,8 @@
 // 頒獎典禮的共用程式（不載入 Firebase，可以直接用假資料測試）
 //
 // debate_awards/results（只有控制者讀寫）：
-//   am / pm: { winner: "pro"|"con"|null, decidedBy, flowers: {pro, con}, tomatoes: {pro, con}, voters }
-//            不存分數：投影畫面只需要「丟幾朵花、幾顆番茄」
+//   am / pm: { winner: "pro"|"con"|null, decidedBy, flowers: {pro, con}, tomatoes: {pro, con}, avg: {pro, con}, voters }
+//            avg：每個人給的 1~5 分算加權平均（評審、主持人照倍數算），投影畫面在花堆下面顯示「4.3 / 5」
 //   candidates: { am: [{ name, role }], pm: [...] }   MVP 拉霸機上轉的名字（選手、主持人、評審）
 //   mvp: { am: "名字", pm: "名字" }
 //   computedAt
@@ -38,6 +38,23 @@ export function flowerCounts(total, winner) {
   return { flowers, tomatoes };
 }
 
+// 平均分（0~5）：加權總分 ÷ 所有有效票的倍數總和
+//   和決定優勝組的加權總分用同一個分母，所以平均分高的那組一定就是總分高的那組
+export function averageScores(tally) {
+  const weight = (tally?.voters || []).reduce((n, v) => n + (Number(v.weight) || 0), 0);
+  const avg = (s) => (weight > 0 ? Math.round((Number(tally.total?.[s]?.total) || 0) / weight * 100) / 100 : 0);
+  return { pro: avg("pro"), con: avg("con") };
+}
+
+// 顯示用：平常取到小數點後一位；兩組四捨五入後一樣、但其實不一樣時，改成兩位，免得看起來像平手
+export function formatAvg(avg) {
+  if (!avg) return null;
+  const p = Number(avg.pro) || 0;
+  const c = Number(avg.con) || 0;
+  const d = p !== c && p.toFixed(1) === c.toFixed(1) ? 2 : 1;
+  return { pro: p.toFixed(d), con: c.toFixed(d) };
+}
+
 // 結果文件裡的一場：tally 是 votes.js 的 tallySession 結果
 export function sessionResult(tally) {
   const counts = flowerCounts({ pro: tally.total.pro.total, con: tally.total.con.total }, tally.winner);
@@ -46,11 +63,12 @@ export function sessionResult(tally) {
     decidedBy: tally.decidedBy,
     flowers: counts?.flowers || { pro: 7, con: 7 },
     tomatoes: counts?.tomatoes || { pro: THROWS_PER_TEAM - 7, con: THROWS_PER_TEAM - 7 },
+    avg: averageScores(tally),
     voters: tally.voters.length,
   };
 }
 
-// 平手時老師指定優勝組（不用重新計算）：指定的那組 11 朵花，另一組 9 朵
+// 平手時老師指定優勝組（不用重新計算）：指定的那組 11 朵花，另一組 9 朵；平均分沿用原本算好的
 export function manualResult(prev, winner) {
   return { ...(prev || {}), winner, decidedBy: "manual", ...flowerCounts({ pro: 1, con: 1 }, winner) };
 }

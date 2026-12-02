@@ -1,12 +1,13 @@
 // 投影畫面：頒獎典禮
 //   第 0 步：開場（三個揭曉項目）
 //   第 1、2 步：舞台上正反兩組的像素小人，觀眾丟鮮花或番茄；番茄砸爛後消失，鮮花留在腳邊，花多的那組優勝
+//            腳邊顯示平均分（0~5，例如 4.3 / 5），隨著花落下慢慢往上跳，最後停在真正的平均分
 //   第 3 步：兩台拉霸機轉所有選手、主持人、評審的名字，停在 MVP
 //   每一步最後都會出現「請老師上台頒獎」
 // 只有主控台剛按下那一步時才播動畫；重新整理或晚一點才打開，直接顯示結果
 import { esc, teamName } from "./common.js";
 import { SESSIONS, SIDE_LABEL } from "./defaults.js";
-import { CEREMONY_STEPS, ROLE_TEXT, seeded, throwOrder } from "./awards.js";
+import { CEREMONY_STEPS, ROLE_TEXT, seeded, throwOrder, formatAvg } from "./awards.js";
 
 const SIDES = ["pro", "con"];
 const TEAM_COLOR = { pro: "#ffc21a", con: "#2f9e5f" };
@@ -119,6 +120,7 @@ let sounds = [];
 let ctx = null;
 export function stopCeremony() {
   run++;
+  scoreBoard = null;
   timers.forEach(clearTimeout);
   timers = [];
   sounds.forEach((a) => ctx?.sound.stopEffect(a, 400));
@@ -205,6 +207,7 @@ function pileSlots(n, side, seed) {
 
 function renderFlowers(o, session) {
   const r = o.awards?.[session];
+  const avg = r?.winner ? formatAvg(r.avg) : null; // 舊的結果沒有平均分：不顯示計分牌（重新按「計算結果」就會有）
   const title = `${SESSIONS[session].label}優勝`;
   const names = (side) => (o.teams[`${session}_${side}`]?.members || []).slice(0, 4);
   const group = (side) => {
@@ -216,7 +219,7 @@ function renderFlowers(o, session) {
         <div class="cer-team">${crown()}<span class="cer-side">${SIDE_LABEL[side]}</span>${esc(teamName(`${session}_${side}`, o.settings))}</div>
         <div class="cer-people">${people}</div>
       </div>
-      <div class="cer-count ${side}" style="left:${GROUP_X[side]}%"><span>🌸</span><b id="cer-n-${side}">0</b></div>
+      ${avg ? `<div class="cer-count ${side}" style="left:${GROUP_X[side]}%"><b id="cer-n-${side}">0.0</b><small>/ 5</small></div>` : ""}
       <div class="cer-spot ${side}" id="cer-spot-${side}" style="left:${GROUP_X[side]}%"></div>`;
   };
   o.stage.innerHTML = `
@@ -247,8 +250,8 @@ function renderFlowers(o, session) {
   if (!o.animate) {
     for (const side of SIDES) {
       slots[side].forEach((s, i) => placeFlower(side, s, i, false));
-      document.getElementById(`cer-n-${side}`).textContent = String(r.flowers[side]);
     }
+    showFinalScores(avg);
     reveal(r.winner, winnerHtml, false);
     document.getElementById("cer").insertAdjacentHTML("beforeend", awardBanner("請老師上台頒獎"));
     return;
@@ -257,6 +260,7 @@ function renderFlowers(o, session) {
   // ---- 動畫 ----
   const order = throwOrder(r, seed);
   const used = { pro: 0, con: 0 };
+  scoreBoard = { avg: r.avg, flowers: r.flowers, landed: { pro: 0, con: 0 } };
   const drum = playEffect("drumroll", { loop: true });
   const gap = Math.max(180, Math.min(320, 8000 / order.length));
   const start = 1400;
@@ -273,12 +277,31 @@ function renderFlowers(o, session) {
   const end = start + order.length * gap + 1300;
   later(end, () => {
     stopSound(drum);
+    showFinalScores(avg);
     reveal(r.winner, winnerHtml, true);
     playEffect("celebrate", { stopAfter: 14000 });
   });
   later(end + 3500, () => {
     document.getElementById("cer")?.insertAdjacentHTML("beforeend", awardBanner("請老師上台頒獎"));
   });
+}
+
+// 計分牌：花落下時照比例往上跳（第 k 朵 → 平均分 × k / 花的總數），最後一朵剛好是平均分
+let scoreBoard = null;
+function bumpScore(side) {
+  const n = document.getElementById(`cer-n-${side}`);
+  if (!n || !scoreBoard) return;
+  const total = Number(scoreBoard.flowers?.[side]) || 1;
+  const k = Math.min(total, ++scoreBoard.landed[side]);
+  n.textContent = ((Number(scoreBoard.avg?.[side]) || 0) * k / total).toFixed(1);
+  bump(n.parentElement);
+}
+function showFinalScores(avg) {
+  if (!avg) return;
+  for (const side of SIDES) {
+    const n = document.getElementById(`cer-n-${side}`);
+    if (n) n.textContent = avg[side];
+  }
 }
 
 function tomatoSpot(side) {
@@ -332,8 +355,7 @@ function throwThing(it, target, i) {
     el.remove();
     if (it.kind === "flower") {
       placeFlower(it.side, target, i, true);
-      const n = document.getElementById(`cer-n-${it.side}`);
-      if (n) { n.textContent = String(Number(n.textContent) + 1); bump(n.parentElement); }
+      bumpScore(it.side);
     } else {
       // 番茄：砸爛，停一下，再默默消失
       const sp = document.createElement("div");
