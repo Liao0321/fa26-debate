@@ -12,7 +12,7 @@ import {
 } from "./live.js";
 import { SESSIONS, SIDE_LABEL, TYPE_LABEL, planTimes, fmtMinutes } from "./defaults.js";
 import { tallySession } from "./votes.js";
-import { CEREMONY_STEPS, ROLE_TEXT, sessionResult, manualResult, mvpCandidates } from "./awards.js";
+import { CEREMONY_STEPS, ROLE_TEXT, sessionResult, manualResult, mvpCandidates, formatAvg } from "./awards.js";
 
 const gate = document.getElementById("gate");
 const area = document.getElementById("control-area");
@@ -515,7 +515,8 @@ function renderAwards() {
         <summary><b>${esc(SESSIONS[s].label)}</b>：${r.winner ? "已算好（點開看優勝組）" : `<span class="aw-warn">${r.voters ? "平手，請指定優勝組" : "還沒有人評分"}</span>`}</summary>
         ${r.winner ? `<p style="margin:6px 0">🏆 優勝：<span class="badge badge-${r.winner}">${SIDE_LABEL[r.winner]}</span> <b>${esc(teamLabel(`${s}_${r.winner}`))}</b>
           <span class="small muted">（${how}・${r.voters} 張票）</span></p>` : ""}
-        <p class="small muted" style="margin:4px 0">投影時丟的鮮花：正方 ${r.flowers?.pro ?? 0} 朵、反方 ${r.flowers?.con ?? 0} 朵（照分數比例換算，不顯示分數）</p>
+        <p class="small muted" style="margin:4px 0">投影時丟的鮮花：正方 ${r.flowers?.pro ?? 0} 朵、反方 ${r.flowers?.con ?? 0} 朵（照分數比例換算）</p>
+        <p class="small muted" style="margin:4px 0">${r.avg ? `投影顯示的平均分：正方 ${formatAvg(r.avg).pro} / 5、反方 ${formatAvg(r.avg).con} / 5` : `<span class="aw-warn">這份結果沒有平均分，請重新按「計算結果」</span>`}</p>
         ${tie ? `<div class="row"><span class="small">指定優勝組：</span>
           ${["pro", "con"].map((side) => `<button class="btn btn-small ${r.winner === side ? `btn-${side}` : ""}" data-aw-manual="${s}:${side}" type="button">${SIDE_LABEL[side]}・${esc(teamLabel(`${s}_${side}`))}</button>`).join("")}</div>` : ""}
       </details>`;
