@@ -38,8 +38,9 @@
 
   <script type="module">
     import {
-      startPage, login, esc, watchSettings, teamName, sessionRole, PAGES, pageReady,
+      startPage, login, esc, watchSettings, teamName, sessionRole, PAGES, pageReady, db, COL,
     } from "./js/common.js";
+    import { collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
     import { SESSIONS } from "./js/defaults.js";
     import { renderSchedule, indexByClock } from "./js/schedule.js";
     import { mountLiveBar } from "./js/livebar.js";
@@ -49,6 +50,14 @@
     let profile = null;
     let rundown = [];   // 依擲硬幣結果排好的流程
     let liveIndex = -1; // 主控台目前在第幾段（-1 ＝ 還沒開始）
+    let teams = {};     // debate_teams：各組組員名字（公開，不含 email）
+
+    // 正方／反方格子：組名＋組員名字，讓選手一眼知道自己在哪一組
+    function sideHtml(id, label) {
+      const names = teams[id]?.members || [];
+      return `<small>${label}</small>${esc(teamName(id, settings))}
+        ${names.length ? `<ul class="vs-members">${names.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}`;
+    }
 
     function renderTopics() {
       if (!settings) return;
@@ -57,9 +66,9 @@
           <div class="topic-head"><span>${s.toUpperCase()}</span><span>${esc(SESSIONS[s].label)}・${SESSIONS[s].start}</span></div>
           <p class="topic-title">${esc(settings.topics[s])}</p>
           <div class="vs-row">
-            <div class="vs-side pro"><small>正方</small>${esc(teamName(`${s}_pro`, settings))}</div>
+            <div class="vs-side pro">${sideHtml(`${s}_pro`, "正方")}</div>
             <div class="vs-mark">VS</div>
-            <div class="vs-side con"><small>反方</small>${esc(teamName(`${s}_con`, settings))}</div>
+            <div class="vs-side con">${sideHtml(`${s}_con`, "反方")}</div>
           </div>
         </div>`).join("");
     }
@@ -116,6 +125,13 @@
       renderScheduleBox();
       renderMe();
     });
+    if (db) {
+      onSnapshot(collection(db, COL.teams), (snap) => {
+        teams = {};
+        snap.forEach((d) => { teams[d.id] = d.data(); });
+        renderTopics();
+      }, (e) => console.warn(e));
+    }
     startPage({ active: "home", onProfile(p) { profile = p; renderMe(); } });
     mountLiveBar({
       onChange(state, list, i) {
