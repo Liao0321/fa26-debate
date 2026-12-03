@@ -222,7 +222,6 @@ function renderExtra() {
   const seg = cur();
   const parts = [];
 
-
   // 投票開關
   const v = state?.voteOpen;
   if (seg?.openVote || v) {
