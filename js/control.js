@@ -1,4 +1,4 @@
-// 主控台：控制流程、計時、投票開關、猜硬幣
+// 主控台：控制流程、計時、投票開關
 import {
   collection, doc, query, where, onSnapshot, updateDoc, getDocs, setDoc, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -70,7 +70,7 @@ startPage({
   },
 });
 
-const list = () => orderedRundown(rundown, state);
+const list = () => orderedRundown(rundown);
 const idx = () => currentIndex(list(), state);
 const cur = () => list()[idx()] || null;
 
@@ -222,21 +222,6 @@ function renderExtra() {
   const seg = cur();
   const parts = [];
 
-  // 猜硬幣
-  if (seg?.type === "coin" && seg.session) {
-    const v = state?.coinFirst?.[seg.session];
-    parts.push(`
-      <div class="card">
-        <h3 style="margin-top:0">猜硬幣結果：第三輪誰先總結？</h3>
-        <p class="small muted" style="margin-top:0">現場真的擲硬幣，猜對的一方決定先講或後講，再按下結果。投影畫面會播硬幣動畫並顯示結果。</p>
-        <div class="ctl-grid">
-          <button class="btn ctl-btn ${v === "pro" ? "btn-pro" : ""}" data-coin="pro" type="button">正方先</button>
-          <button class="btn ctl-btn ${v === "con" ? "btn-con" : ""}" data-coin="con" type="button">反方先</button>
-          <button class="btn ctl-btn ctl-wide" data-coin="random" type="button">🎲 隨機</button>
-        </div>
-        <p style="margin-bottom:0">目前：<b>${v ? `${SIDE_LABEL[v]}先` : "還沒決定（預設正方先）"}</b></p>
-      </div>`);
-  }
 
   // 投票開關
   const v = state?.voteOpen;
@@ -264,12 +249,6 @@ function renderExtra() {
 document.getElementById("extra").addEventListener("click", (e) => {
   if (onStepClick(e)) return;
   const seg = cur();
-  const coin = e.target.closest("[data-coin]")?.dataset.coin;
-  if (coin && seg?.session) {
-    const first = coin === "random" ? (Math.random() < 0.5 ? "pro" : "con") : coin;
-    act(() => liveUpdate({ coinFirst: { [seg.session]: first }, coinAt: Date.now() }));
-    if (coin === "random") toast(`隨機結果：${SIDE_LABEL[first]}先`, "ok");
-  }
   const vote = e.target.closest("[data-vote]")?.dataset.vote;
   if (vote) {
     const target = seg?.openVote || state?.voteOpen;

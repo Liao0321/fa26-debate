@@ -68,15 +68,15 @@ export function watchLive(cb) {
   });
 }
 
-// ---------- 擲硬幣後的實際順序 ----------
-// 某一場擲硬幣結果是「反方先」時，把第三輪的正方、反方總結對調
-export function orderedRundown(segments, state) {
+// ---------- 第三輪總結順序 ----------
+// 固定正方先總結、反方後總結（不再猜硬幣）。
+// 萬一已儲存的流程把兩段排反了，這裡會換回正方在前。
+export function orderedRundown(segments) {
   const list = [...segments];
   for (const s of ["am", "pm"]) {
-    if (state?.coinFirst?.[s] !== "con") continue;
     const a = list.findIndex((x) => x.id === `${s}-r3-pro`);
     const b = list.findIndex((x) => x.id === `${s}-r3-con`);
-    if (a >= 0 && b >= 0 && a < b) [list[a], list[b]] = [list[b], list[a]];
+    if (a >= 0 && b >= 0 && a > b) [list[a], list[b]] = [list[b], list[a]];
   }
   return list;
 }
@@ -94,10 +94,10 @@ export function currentIndex(list, state) {
 // ---------- 計時 ----------
 const ms = (t) => (t?.toMillis ? t.toMillis() : typeof t === "number" ? t : null);
 
-// 主持人的段落（開場、介紹、宣布、讀留言、猜硬幣）、評審講評、頒獎都不計時：主持人自己控時
+// 主持人的段落（開場、介紹、宣布、讀留言）、評審講評、頒獎都不計時：主持人自己控時
 // 只有選手發言、提問、休息、午餐、待機（倒數到某個時間）才在投影幕上倒數
 // 時長（durationSec）仍然用來排首頁賽程的預定時間
-export const UNTIMED_TYPES = ["host", "comments", "coin", "commentary", "ceremony"];
+export const UNTIMED_TYPES = ["host", "comments", "commentary", "ceremony"];
 export const segHasTimer = (seg) => !!seg && !UNTIMED_TYPES.includes(seg.type);
 
 // 進入一個段落時的倒數秒數；null ＝ 這段不倒數

@@ -154,49 +154,6 @@
 /* 尚未完成的功能 */
 .d-placeholder { margin-top: 3vh; padding: 1em 1.5em; border: 3px dashed var(--ink); background: rgba(255, 255, 255, 0.7); color: var(--muted); }
 
-/* ---------- 擲硬幣 ---------- */
-.coin-wrap { perspective: 1200px; margin: 2vh 0; }
-.coin3d {
-  position: relative;
-  width: min(34vh, 24vw);
-  height: min(34vh, 24vw);
-  transform-style: preserve-3d;
-}
-.coin3d.idle { animation: coin-idle 3s linear infinite; }
-.coin3d.flip-pro { animation: coin-flip-pro 2.6s cubic-bezier(.2,.6,.3,1) forwards; }
-.coin3d.flip-con { animation: coin-flip-con 2.6s cubic-bezier(.2,.6,.3,1) forwards; }
-.coin3d.show-pro { transform: rotateY(0deg); }
-.coin3d.show-con { transform: rotateY(180deg); }
-.coin-face {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  backface-visibility: hidden;
-  font-size: min(16vh, 11vw);
-  font-weight: 900;
-  color: #fff;
-  border: 0.6vh solid var(--ink);
-  /* 八角形＝像素風的圓 */
-  clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%);
-  text-shadow: 0.05em 0.05em 0 var(--ink);
-}
-.coin-face.front { background: var(--pro); box-shadow: inset 0 0 0 1.4vh var(--pro-light); color: var(--pro-on); }
-.coin-face.back { background: var(--con); box-shadow: inset 0 0 0 1.4vh var(--con-light); color: var(--con-on); transform: rotateY(180deg); }
-@keyframes coin-idle { to { transform: rotateY(360deg); } }
-@keyframes coin-flip-pro {
-  0% { transform: translateY(0) rotateY(0); }
-  40% { transform: translateY(-14vh) rotateY(1080deg); }
-  100% { transform: translateY(0) rotateY(2160deg); }
-}
-@keyframes coin-flip-con {
-  0% { transform: translateY(0) rotateY(0); }
-  40% { transform: translateY(-14vh) rotateY(1080deg); }
-  100% { transform: translateY(0) rotateY(2340deg); }
-}
-.coin-result { font-size: 2.4em; font-weight: 900; animation: pop-in 0.5s cubic-bezier(.2,.8,.3,1.4) both; }
-.coin-result.pro { color: var(--pro-deep); }
-.coin-result.con { color: var(--con-deep); }
 @keyframes pop-in { from { transform: scale(0.3); opacity: 0; } }
 
 /* ---------- 待機室（頒獎前） ---------- */
@@ -260,7 +217,7 @@
 .sound-gate .btn { font-size: 28px; padding: 20px 36px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .w-trophy, .w-eq i, .w-sparkle, .coin3d.idle { animation: none; }
+  .w-trophy, .w-eq i, .w-sparkle { animation: none; }
 }
 .d-side-panel { width: 26vw; }
 .d-qr { width: min(100%, 42vh); margin: 0 auto; }

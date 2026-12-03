@@ -101,13 +101,11 @@ export function buildSession(s) {
 
     // ---------- 第三輪 ----------
     S({ id: `${s}-r3-recap`, round: 3, type: "host", group: g3, title: "主持人回顧前兩輪＋觀眾留言", durationSec: 120, planStart: at("r3"),
-      hostScript: "第三輪主持人開場：回顧正反方前兩輪的重點，以及觀眾最關心的提問。" }),
-    S({ id: `${s}-r3-coin`, round: 3, type: "coin", group: g3, title: "猜硬幣決定總結順序", durationSec: 60,
-      hostScript: "請正反方各一位代表上台猜硬幣，猜對的一方選先講或後講。結果請在主控台按下。" }),
+      hostScript: "第三輪主持人開場：回顧正反方前兩輪的重點，以及觀眾最關心的提問。說明總結順序：正方先、反方後。" }),
     S({ id: `${s}-r3-pro`, round: 3, type: "speech", side: "pro", group: g3, title: "正方 ❸ 總結", durationSec: 300,
       speakerFromRound: 3, showSlides: "pro", hostScript: "請正方三辯上台總結，5 分鐘。提醒：總結不能提出全新證據。" }),
     S({ id: `${s}-r3-con`, round: 3, type: "speech", side: "con", group: g3, title: "反方 ❸ 總結", durationSec: 300,
-      speakerFromRound: 3, showSlides: "con", hostScript: "請反方三辯上台總結，5 分鐘。" }),
+      speakerFromRound: 3, showSlides: "con", hostScript: "謝謝正方。請反方三辯上台總結，5 分鐘。" }),
     S({ id: `${s}-r3-commentary`, round: 3, type: "commentary", group: g3, title: "評審講評・第 3 輪評分", durationSec: 600,
       openVote: { session: s, round: 3 },
       hostScript: "請四位評審講評，每人 2 分鐘。提醒大家完成第三輪投票。" }),
@@ -164,7 +162,7 @@ export function planTimes(segments) {
 // 段落類型的中文名稱（主控台、後台、投影畫面共用）
 export const TYPE_LABEL = {
   idle: "待機", host: "主持人", speech: "發言", cross: "質詢", break: "休息＋評分",
-  comments: "觀眾留言", coin: "猜硬幣", commentary: "評審講評", lunch: "午餐", ceremony: "頒獎典禮",
+  comments: "觀眾留言", commentary: "評審講評", lunch: "午餐", ceremony: "頒獎典禮",
 };
 
 // 音樂：key → 說明（檔案放在 audio/{key}.mp3）
@@ -174,6 +172,10 @@ export const MUSIC = {
 export const LOOP_MUSIC = ["idle", "break", "lunch"];
 
 // 把 Firestore 讀回來的流程補齊欄位（舊資料少了某個欄位也不會出錯）
+// 第三輪已改成固定正方先總結、反方後總結，不再猜硬幣：
+// 舊的已儲存流程裡如果還有「猜硬幣」段落，讀進來時直接拿掉
 export function normalizeRundown(segments) {
-  return (Array.isArray(segments) ? segments : []).map((x) => makeSegment(x));
+  return (Array.isArray(segments) ? segments : [])
+    .filter((x) => x?.type !== "coin")
+    .map((x) => makeSegment(x));
 }

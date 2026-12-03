@@ -23,7 +23,7 @@
      --*-soft            淡色（卡片底）
      --*-deep            深色（淺色底上的「字」，例如投影畫面的標題）
      --*-on              放在主色色塊上的字的顏色
-     --*-light           硬幣內圈等裝飾 */
+     --*-light           評分按鈕亮起等裝飾 */
   --pro: #ffc21a; --pro-soft: #fff1c2; --pro-deep: #8f6a00; --pro-on: #141414; --pro-light: #ffe17a; /* 正方：黃 */
   --con: #2f9e5f; --con-soft: #dcf2e4; --con-deep: #1b6b3e; --con-on: #ffffff; --con-light: #7dcc9c; /* 反方：綠 */
   --line: 3px solid var(--ink);

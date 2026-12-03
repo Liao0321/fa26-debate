@@ -14,7 +14,7 @@ export function mountLiveBar({ onChange } = {}) {
   let rundown = [];
   let state = null;
   const update = () => {
-    const list = orderedRundown(rundown, state);
+    const list = orderedRundown(rundown);
     const i = currentIndex(list, state);
     const seg = list[i];
     const rehearsal = !!state?.rehearsal;
