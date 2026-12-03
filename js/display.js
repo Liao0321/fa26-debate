@@ -70,7 +70,7 @@ function subscribe() {
   }, (e) => console.warn(e));
 }
 
-const list = () => orderedRundown(data.rundown, data.state);
+const list = () => orderedRundown(data.rundown);
 
 // ============================================================
 // 畫面
@@ -90,7 +90,7 @@ function render() {
 
   // 只有「畫面內容」真的改變時才重畫（倒數數字由 tick() 每 0.2 秒更新），動畫才不會一直重來
   const viewKey = JSON.stringify([
-    seg?.id, seg?.title, next?.title, data.state?.coinFirst, data.state?.coinAt, data.state?.voteOpen,
+    seg?.id, seg?.title, next?.title, data.state?.voteOpen,
     data.settings.topics, data.settings.teamNames, data.settings.eventName,
     data.teams, showCommentsHere(seg) ? featuredList() : null,
     seg?.type === "ceremony" ? [data.state?.ceremonyStep || 0, data.state?.ceremonyAt || null, awardsKey()] : null,
@@ -108,7 +108,6 @@ function render() {
 
   if (!seg) return renderStandby();
   if (seg.waitingRoom) return renderWaiting(seg);
-  if (seg.type === "coin") return renderCoin(seg, next);
   if (seg.type === "ceremony") return renderCeremony(seg);
   renderSegment(seg, next);
 }
@@ -384,40 +383,6 @@ function renderCeremony() {
     stage, step: Number(data.state?.ceremonyStep) || 0, animate,
     awards: data.awards, teams: data.teams, settings: data.settings, sound, music,
   });
-}
-
-// ---------- 擲硬幣 ----------
-let seenCoinAt = undefined;
-function renderCoin(seg, next) {
-  const first = data.state?.coinFirst?.[seg.session] || null;
-  const coinAt = data.state?.coinAt || null;
-  // 第一次載入頁面時，如果結果早就決定了，就直接顯示結果，不重播動畫
-  const animate = first && seenCoinAt !== undefined && coinAt !== seenCoinAt;
-  seenCoinAt = coinAt;
-  const coinCls = !first ? "idle" : animate ? `flip-${first}` : `show-${first}`;
-  stage.innerHTML = `
-    <div class="d-band"></div>
-    <div class="d-main"><div class="d-col">
-      ${seg.round ? `<span class="d-pill">ROUND ${seg.round}</span>` : ""}
-      <h1 class="d-title">${esc(seg.title)}</h1>
-      <div class="coin-wrap"><div class="coin3d ${coinCls}">
-        <div class="coin-face front">正</div><div class="coin-face back">反</div>
-      </div></div>
-      <div id="coin-result">${first && !animate ? coinResultHtml(first) : `<div class="d-status">${first ? "" : "猜對的一方決定先講還是後講"}</div>`}</div>
-      ${nextHtml(next)}
-    </div></div>`;
-  if (animate) {
-    setTimeout(() => {
-      const box = document.getElementById("coin-result");
-      if (box) box.innerHTML = coinResultHtml(first);
-    }, 2700);
-  }
-}
-
-function coinResultHtml(first) {
-  const other = first === "pro" ? "con" : "pro";
-  return `<div class="coin-result ${first}">${SIDE_LABEL[first]}先總結！</div>
-    <div class="d-muted">接著由${SIDE_LABEL[other]}壓軸</div>`;
 }
 
 // ---------- 待機室（頒獎前） ----------
