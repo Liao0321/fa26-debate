@@ -1,6 +1,6 @@
 // 主控台：控制流程、計時、投票開關
 import {
-  collection, doc, query, where, onSnapshot, updateDoc, getDocs, setDoc, serverTimestamp,
+  collection, doc, query, where, onSnapshot, updateDoc, getDocs, setDoc, deleteDoc, serverTimestamp,
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 // 建議用老師的手機或平板開（投影電腦只開 display.html，簡報筆才不會按到這一頁）
 import {
@@ -12,7 +12,7 @@ import {
 } from "./live.js";
 import { SESSIONS, SIDE_LABEL, TYPE_LABEL, planTimes, fmtMinutes } from "./defaults.js";
 import { tallySession } from "./votes.js";
-import { CEREMONY_STEPS, ROLE_TEXT, sessionResult, manualResult, mvpCandidates, mvpPicks, MVP_PER_SESSION, formatAvg } from "./awards.js";
+import { CEREMONY_STEPS, ROLE_TEXT, sessionResult, manualResult, mvpCandidates, mvpPicks, MVP_PER_SESSION, formatAvg, publicAwards } from "./awards.js";
 
 const gate = document.getElementById("gate");
 const area = document.getElementById("control-area");
@@ -25,6 +25,7 @@ let teams = {};
 let started = false;
 let profile = null;
 let awards = undefined; // debate_awards/results（undefined 讀取中、null 還沒算）
+let publicAw = null;    // debate_awards/public（「頒獎回顧」分頁看到的版本，null ＝ 還沒公開）
 
 startPage({
   active: "control",
@@ -65,6 +66,10 @@ startPage({
         awards = null;
         document.getElementById("aw-box").innerHTML = `<div class="card muted">讀不到頒獎資料：${esc(e.message)}（安全規則可能還沒更新）</div>`;
       });
+      onSnapshot(doc(db, COL.awards, "public"), (snap) => {
+        publicAw = snap.exists() ? snap.data() : null;
+        renderAll();
+      }, (e) => console.warn(e));
       setInterval(tick, 250);
     }
   },
@@ -536,7 +541,8 @@ function renderAwards() {
       <p class="small muted" style="margin-top:0">${awards?.candidates ? "投影畫面的拉霸機會轉這一場所有選手、主持人和評審的名字，最後停在你選的人。" : "先按「計算結果」，才會載入候選人名單。"}</p>
       <div class="aw-mvps">${mvpHtml("am")}${mvpHtml("pm")}</div>
     </div>
-    <div class="card">${stepsHtml()}</div>`;
+    <div class="card">${stepsHtml()}</div>
+    ${publishHtml()}`;
   // 內容沒變就不重畫（老師點開的結果、正在選的選單才不會被關掉）
   if (html === lastAwardsHtml) return;
   lastAwardsHtml = html;
@@ -545,6 +551,51 @@ function renderAwards() {
   open.forEach((s) => { const d = box.querySelector(`details[data-aw-ses="${s}"]`); if (d) d.open = true; });
 }
 let lastAwardsHtml = "";
+
+// ④ 公開到「頒獎回顧」分頁：把結果複製一份到 debate_awards/public，任何人（不用登入）都能重播動畫、錄成影片
+const publishProblem = () => [1, 2, 3].map(stepProblem).find(Boolean) || "";
+const publicIsStale = () => publicAw && JSON.stringify({ ...publicAwards(awards) }) !== JSON.stringify(publicAwards(publicAw));
+function publishHtml() {
+  const prob = publishProblem();
+  const url = new URL("ceremony.html", location.href).href;
+  return `
+    <div class="card">
+      <h3 style="margin-top:0">④ 公開到「頒獎回顧」分頁</h3>
+      <p class="small muted" style="margin-top:0">頒獎結束後按這裡，所有人（不用登入）都能在選單的「頒獎回顧」重播剛剛的頒獎動畫，也可以錄成影片。
+        公開的只有優勝組、平均分和 MVP，不會公開誰投了幾分。</p>
+      ${publicAw
+        ? `<p class="small" style="margin:6px 0">✅ 已公開${awTime(publicAw.publishedAt) ? `（${awTime(publicAw.publishedAt)}）` : ""}：<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a></p>
+           ${publicIsStale() ? `<p class="small aw-warn" style="margin:6px 0">結果在公開之後又改過了，按「更新公開內容」大家才會看到最新的。</p>` : ""}`
+        : ""}
+      ${prob ? `<p class="small aw-warn" style="margin:6px 0">還不能公開：${esc(prob)}</p>` : ""}
+      <div class="row">
+        <button class="btn ${publicAw ? "" : "btn-primary"}" data-aw-publish type="button" ${prob ? "disabled" : ""}>${publicAw ? "更新公開內容" : "公開頒獎回顧"}</button>
+        ${publicAw ? `<button class="btn btn-danger" data-aw-unpublish type="button">取消公開</button>` : ""}
+      </div>
+    </div>`;
+}
+async function publishRecap() {
+  const prob = publishProblem();
+  if (prob) { toast(`還不能公開：${prob}`, "error", 4000); return; }
+  if (!publicAw) {
+    const ok = await confirmDialog({
+      title: "公開頒獎回顧？",
+      body: "<p>公開後，任何人打開網站都能看到兩場的優勝組、平均分和四位 MVP，並重播頒獎動畫。</p><p>請在頒獎典禮結束之後再按。</p>",
+      okText: "公開",
+    });
+    if (!ok) return;
+  }
+  setDoc(doc(db, COL.awards, "public"), { ...publicAwards(awards), publishedAt: serverTimestamp() })
+    .then(() => toast("已公開到「頒獎回顧」分頁", "ok"))
+    .catch((err) => toast(`公開失敗：${err.message}（安全規則可能還沒更新）`, "error", 5000));
+}
+async function unpublishRecap() {
+  const ok = await confirmDialog({ title: "取消公開？", body: "<p>選單上的「頒獎回顧」會消失，其他人就看不到結果了。</p>", okText: "取消公開" });
+  if (!ok) return;
+  deleteDoc(doc(db, COL.awards, "public"))
+    .then(() => toast("已取消公開", "ok"))
+    .catch((err) => toast(`操作失敗：${err.message}`, "error"));
+}
 
 async function computeResults() {
   if (awBusy) return;
@@ -577,6 +628,8 @@ async function computeResults() {
 document.getElementById("sec-awards").addEventListener("click", (e) => {
   if (onStepClick(e)) return;
   if (e.target.closest("[data-aw-compute]")) { computeResults(); return; }
+  if (e.target.closest("[data-aw-publish]")) { publishRecap(); return; }
+  if (e.target.closest("[data-aw-unpublish]")) { unpublishRecap(); return; }
   const m = e.target.closest("[data-aw-manual]")?.dataset.awManual;
   if (m) {
     const [s, side] = m.split(":");

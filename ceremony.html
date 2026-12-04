@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>頒獎回顧｜FA26 辯論比賽</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/display.css">
+</head>
+<body class="display-body recap-body">
+  <!-- 頒獎回顧：老師在主控台按「公開」之後，任何人都能重播頒獎動畫、錄成影片（不用登入） -->
+  <div id="toolbar" class="screen-toolbar">
+    <div class="toolbar-group">
+      <a class="btn btn-small" href="index.html">← 回首頁</a>
+      <span class="rc-steps" id="rc-steps"></span>
+    </div>
+    <div class="toolbar-group">
+      <button class="btn btn-small btn-primary" id="rc-play-all" type="button">▶ 從頭播放</button>
+      <button class="btn btn-small" id="rc-record" type="button">⏺ 錄成影片</button>
+      <button class="btn btn-small" id="sound-btn" type="button">🔇 音效關閉</button>
+      <label class="toolbar-hint vol">音量 <input type="range" id="volume" min="0" max="1" step="0.05"></label>
+      <button class="btn btn-small" id="fullscreen" type="button">⛶ 全螢幕</button>
+    </div>
+  </div>
+
+  <div class="d-topline">
+    <span id="d-context"><b>頒獎回顧</b></span>
+    <span class="spacer"></span>
+    <span id="rc-badge"></span>
+  </div>
+
+  <main id="stage" class="d-stage">
+    <div class="d-center"><p class="d-muted">載入中…</p></div>
+  </main>
+
+  <div class="rc-rotate">把手機橫過來看比較清楚</div>
+  <div class="rc-rec hidden" id="rc-rec">● 錄影中・按 Esc 停止</div>
+
+  <script type="module" src="js/recap.js"></script>
+</body>
+</html>
