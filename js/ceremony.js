@@ -2,12 +2,12 @@
 //   第 0 步：開場（三個揭曉項目）
 //   第 1、2 步：舞台上正反兩組的像素小人，觀眾丟鮮花或番茄；番茄砸爛後消失，鮮花留在腳邊，花多的那組優勝
 //            腳邊顯示平均分（0~5，例如 4.3 / 5），隨著花落下慢慢往上跳，最後停在真正的平均分
-//   第 3 步：兩台拉霸機轉所有選手、主持人、評審的名字，停在 MVP
+//   第 3 步：四台拉霸機（上午場兩台、下午場兩台）轉所有選手、主持人、評審的名字，停在 MVP
 //   每一步最後都會出現「請老師上台頒獎」
 // 只有主控台剛按下那一步時才播動畫；重新整理或晚一點才打開，直接顯示結果
 import { esc, teamName } from "./common.js";
 import { SESSIONS, SIDE_LABEL } from "./defaults.js";
-import { CEREMONY_STEPS, ROLE_TEXT, seeded, throwOrder, formatAvg } from "./awards.js";
+import { CEREMONY_STEPS, ROLE_TEXT, seeded, throwOrder, formatAvg, mvpPicks } from "./awards.js";
 
 const SIDES = ["pro", "con"];
 const TEAM_COLOR = { pro: "#ffc21a", con: "#2f9e5f" };
@@ -401,19 +401,23 @@ function confetti(n = 90) {
   later(6500, () => { if (box.isConnected) box.innerHTML = ""; });
 }
 
-// ---------- 第 3 步：MVP 拉霸機 ----------
+// ---------- 第 3 步：MVP 拉霸機（上午場、下午場各兩台） ----------
 const MVP_SESSIONS = ["am", "pm"];
-const SPIN = { am: 5600, pm: 8800 }; // 上午場先停，下午場後停
+// 停下來的順序：上午場兩台先停，下午場兩台後停（毫秒，從開始轉算起）
+const SPIN_MS = [5200, 6600, 8600, 10400];
 
 function renderMvp(o) {
-  const mvp = o.awards?.mvp || {};
   const cands = o.awards?.candidates || {};
+  // 四台機器：am-0、am-1、pm-0、pm-1
+  const slots = MVP_SESSIONS.flatMap((s) => mvpPicks(o.awards, s).map((name, i) => ({ s, i, id: `${s}-${i}`, name })));
+  slots.forEach((m, k) => { m.spin = SPIN_MS[k] ?? SPIN_MS[SPIN_MS.length - 1] + (k - SPIN_MS.length + 1) * 1600; });
   // 轉輪上的名字：先放所有候選人（兩場都放，比較熱鬧），最後一格是 MVP
   const everyone = [...new Set([...(cands.am || []), ...(cands.pm || [])].map((c) => c.name).filter(Boolean))];
-  const roleOf = (s) => (cands[s] || []).find((c) => c.name === mvp[s])?.role;
-  const strip = (s) => {
-    const rnd = seeded(`mvp-${s}`);
-    const pool = everyone.length ? everyone : [mvp[s] || "？"];
+  const roleOf = (m) => (cands[m.s] || []).find((c) => c.name === m.name)?.role;
+  const strip = (m) => {
+    // 舊的 seed 是 mvp-am / mvp-pm，第 1 台沿用，畫面不會跟以前差太多
+    const rnd = seeded(m.i ? `mvp-${m.id}` : `mvp-${m.s}`);
+    const pool = everyone.length ? everyone : [m.name || "？"];
     const items = [];
     while (items.length < 34) {
       const copy = [...pool];
@@ -421,50 +425,51 @@ function renderMvp(o) {
       items.push(...copy);
     }
     items.length = 34;
-    if (items[33] === mvp[s]) items[33] = pool.find((n) => n !== mvp[s]) || items[33];
-    items.push(mvp[s] || "？");
+    if (items[33] === m.name) items[33] = pool.find((n) => n !== m.name) || items[33];
+    items.push(m.name || "？");
     return items;
   };
-  const machine = (s) => {
-    const items = strip(s);
-    const role = roleOf(s);
+  const machine = (m) => {
+    const items = strip(m);
+    const role = roleOf(m);
     return `
-      <div class="slot" id="slot-${s}">
-        <div class="slot-top"><span class="slot-label">${esc(SESSIONS[s].label)} MVP</span></div>
-        <div class="slot-lights">${"<i></i>".repeat(12)}</div>
+      <div class="slot" id="slot-${m.id}">
+        <div class="slot-top"><span class="slot-label">MVP ${m.i + 1}</span></div>
+        <div class="slot-lights">${"<i></i>".repeat(8)}</div>
         <div class="slot-window">
-          <div class="slot-strip" id="strip-${s}" data-count="${items.length}">
+          <div class="slot-strip" id="strip-${m.id}" data-count="${items.length}">
             ${items.map((n) => `<div class="slot-item">${esc(n)}</div>`).join("")}
           </div>
           <div class="slot-glass"></div>
         </div>
-        <div class="slot-role" id="role-${s}">${role ? `${esc(SESSIONS[s].label)}${esc(ROLE_TEXT[role] || "")}` : ""}</div>
+        <div class="slot-role" id="role-${m.id}">${role ? esc(ROLE_TEXT[role] || "") : ""}</div>
         <div class="slot-lever"><i></i><b></b></div>
       </div>`;
   };
+  const group = (s) => `
+    <div class="slot-group">
+      <div class="slot-group-label">${esc(SESSIONS[s].label)} MVP</div>
+      <div class="slot-group-row">${slots.filter((m) => m.s === s).map(machine).join("")}</div>
+    </div>`;
   o.stage.innerHTML = `
     <div class="cer cer-mvp" id="cer">
       ${curtains()}
-      <div class="cer-heading"><span class="cer-kicker">AWARDS 3</span>兩位 MVP 揭曉</div>
-      <div class="slots">${MVP_SESSIONS.map(machine).join("")}</div>
+      <div class="cer-heading"><span class="cer-kicker">AWARDS 3</span>四位 MVP 揭曉</div>
+      <div class="slots">${MVP_SESSIONS.map(group).join("")}</div>
       ${audienceRow()}
       <div class="cer-confetti" id="cer-confetti"></div>
     </div>`;
 
-  const settle = (s, ms) => {
-    const el = document.getElementById(`strip-${s}`);
+  const settle = (id, ms) => {
+    const el = document.getElementById(`strip-${id}`);
     if (!el) return;
     const n = Number(el.dataset.count);
     el.style.transition = ms ? `transform ${ms}ms cubic-bezier(.08,.6,.12,1)` : "none";
     el.style.transform = `translateY(${-(n - 1) * 100 / n}%)`;
   };
-  const stopped = (s, big) => {
-    document.getElementById(`slot-${s}`)?.classList.add("stopped");
-    if (big) confetti(120); else confetti(50);
-  };
 
   if (!o.animate) {
-    MVP_SESSIONS.forEach((s) => { settle(s, 0); document.getElementById(`slot-${s}`)?.classList.add("stopped"); });
+    slots.forEach((m) => { settle(m.id, 0); document.getElementById(`slot-${m.id}`)?.classList.add("stopped"); });
     document.getElementById("cer").insertAdjacentHTML("beforeend", awardBanner("請老師上台頒獎"));
     return;
   }
@@ -472,23 +477,28 @@ function renderMvp(o) {
   // 拉霸：拉桿往下，下一個畫面開始轉
   document.querySelectorAll(".slot").forEach((el) => el.classList.add("pull"));
   later(700, () => {
-    MVP_SESSIONS.forEach((s) => {
-      document.getElementById(`slot-${s}`)?.classList.add("spinning");
-      settle(s, SPIN[s]);
+    slots.forEach((m) => {
+      document.getElementById(`slot-${m.id}`)?.classList.add("spinning");
+      settle(m.id, m.spin);
     });
   });
-  later(700 + SPIN.am, () => {
-    document.getElementById("slot-am")?.classList.remove("spinning");
-    stopped("am", false);
-    playEffect("ding");
+  const lastSpin = Math.max(...slots.map((m) => m.spin));
+  slots.forEach((m) => {
+    later(700 + m.spin, () => {
+      const el = document.getElementById(`slot-${m.id}`);
+      el?.classList.remove("spinning");
+      el?.classList.add("stopped");
+      if (m.spin === lastSpin) {
+        stopSound(drum);
+        confetti(120);
+        playEffect("celebrate", { stopAfter: 14000 });
+      } else {
+        confetti(40);
+        playEffect("ding");
+      }
+    });
   });
-  later(700 + SPIN.pm, () => {
-    document.getElementById("slot-pm")?.classList.remove("spinning");
-    stopSound(drum);
-    stopped("pm", true);
-    playEffect("celebrate", { stopAfter: 14000 });
-  });
-  later(700 + SPIN.pm + 3500, () => {
+  later(700 + lastSpin + 3500, () => {
     document.getElementById("cer")?.insertAdjacentHTML("beforeend", awardBanner("請老師上台頒獎"));
   });
 }

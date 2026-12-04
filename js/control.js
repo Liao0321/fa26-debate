@@ -12,7 +12,7 @@ import {
 } from "./live.js";
 import { SESSIONS, SIDE_LABEL, TYPE_LABEL, planTimes, fmtMinutes } from "./defaults.js";
 import { tallySession } from "./votes.js";
-import { CEREMONY_STEPS, ROLE_TEXT, sessionResult, manualResult, mvpCandidates, formatAvg } from "./awards.js";
+import { CEREMONY_STEPS, ROLE_TEXT, sessionResult, manualResult, mvpCandidates, mvpPicks, MVP_PER_SESSION, formatAvg } from "./awards.js";
 
 const gate = document.getElementById("gate");
 const area = document.getElementById("control-area");
@@ -409,7 +409,7 @@ document.getElementById("sec-comments").addEventListener("click", (e) => {
 // ============================================================
 // 頒獎典禮
 //   ① 計算結果（要讀名單，所以用管理員帳號）→ debate_awards/results
-//   ② 選兩位 MVP（上午場、下午場各一位）
+//   ② 選四位 MVP（上午場、下午場各兩位）
 //   ③ 三個揭曉步驟：live/state.ceremonyStep（1 上午場、2 下午場、3 MVP），投影畫面播動畫
 // ============================================================
 const awardsRef = () => doc(db, COL.awards, "results");
@@ -433,8 +433,10 @@ function stepProblem(step) {
     if (!r.winner) return `${SESSIONS[st.session].label}平手，請先指定優勝組`;
     return "";
   }
-  const miss = ["am", "pm"].filter((s) => !awards.mvp?.[s]).map((s) => SESSIONS[s].label);
-  return miss.length ? `還沒選${miss.join("、")} MVP` : "";
+  const miss = ["am", "pm"].filter((s) => mvpPicks(awards, s).some((n) => !n)).map((s) => SESSIONS[s].label);
+  if (miss.length) return `${miss.join("、")}還沒選滿 ${MVP_PER_SESSION} 位 MVP`;
+  const dup = ["am", "pm"].filter((s) => { const p = mvpPicks(awards, s); return new Set(p).size < p.length; }).map((s) => SESSIONS[s].label);
+  return dup.length ? `${dup.join("、")}的 MVP 選到同一個人了` : "";
 }
 
 function stepsHtml() {
@@ -499,16 +501,22 @@ function renderAwards() {
           ${["pro", "con"].map((side) => `<button class="btn btn-small ${r.winner === side ? `btn-${side}` : ""}" data-aw-manual="${s}:${side}" type="button">${SIDE_LABEL[side]}・${esc(teamLabel(`${s}_${side}`))}</button>`).join("")}</div>` : ""}
       </details>`;
   };
+  // 每一場兩個選單；另一個選單選過的人在這裡不能再選
   const mvpHtml = (s) => {
     const list = awards?.candidates?.[s] || [];
-    const pick = awards?.mvp?.[s] || "";
-    const inList = list.some((c) => c.name === pick);
-    return `<label class="aw-mvp"><b>${esc(SESSIONS[s].label)} MVP</b>
-      <select data-aw-mvp="${s}" ${list.length ? "" : "disabled"}>
-        <option value="">（還沒選）</option>
-        ${list.map((c) => `<option value="${esc(c.name)}" ${c.name === pick ? "selected" : ""}>${esc(c.name)}（${ROLE_TEXT[c.role] || ""}）</option>`).join("")}
+    const picks = mvpPicks(awards, s);
+    const one = (i) => {
+      const pick = picks[i];
+      const others = picks.filter((n, j) => j !== i && n);
+      const inList = list.some((c) => c.name === pick);
+      return `<select data-aw-mvp="${s}:${i}" aria-label="${esc(SESSIONS[s].label)} MVP 第 ${i + 1} 位" ${list.length ? "" : "disabled"}>
+        <option value="">（第 ${i + 1} 位，還沒選）</option>
+        ${list.map((c) => `<option value="${esc(c.name)}" ${c.name === pick ? "selected" : ""} ${others.includes(c.name) ? "disabled" : ""}>${esc(c.name)}（${ROLE_TEXT[c.role] || ""}）</option>`).join("")}
         ${pick && !inList ? `<option value="${esc(pick)}" selected>${esc(pick)}</option>` : ""}
-      </select></label>`;
+      </select>`;
+    };
+    return `<div class="aw-mvp"><b>${esc(SESSIONS[s].label)} MVP（${MVP_PER_SESSION} 位）</b>
+      ${picks.map((_, i) => one(i)).join("")}</div>`;
   };
   const html = `
     <div class="card">
@@ -524,7 +532,7 @@ function renderAwards() {
       ${sessionHtml("am")}${sessionHtml("pm")}
     </div>
     <div class="card">
-      <h3 style="margin-top:0">② 選兩位 MVP</h3>
+      <h3 style="margin-top:0">② 選四位 MVP（上午場、下午場各兩位）</h3>
       <p class="small muted" style="margin-top:0">${awards?.candidates ? "投影畫面的拉霸機會轉這一場所有選手、主持人和評審的名字，最後停在你選的人。" : "先按「計算結果」，才會載入候選人名單。"}</p>
       <div class="aw-mvps">${mvpHtml("am")}${mvpHtml("pm")}</div>
     </div>
@@ -580,7 +588,11 @@ document.getElementById("sec-awards").addEventListener("click", (e) => {
 document.getElementById("sec-awards").addEventListener("change", (e) => {
   const sel = e.target.closest("[data-aw-mvp]");
   if (!sel) return;
-  setDoc(awardsRef(), { mvp: { [sel.dataset.awMvp]: sel.value } }, { merge: true })
-    .then(() => toast(sel.value ? `${SESSIONS[sel.dataset.awMvp].label} MVP：${sel.value}` : "已取消", "ok"))
+  const [s, i] = sel.dataset.awMvp.split(":");
+  const picks = mvpPicks(awards, s);
+  picks[Number(i)] = sel.value;
+  // 整個陣列一起寫（merge 時陣列會整個換掉）；舊資料的字串也會順便變成陣列
+  setDoc(awardsRef(), { mvp: { [s]: picks } }, { merge: true })
+    .then(() => toast(sel.value ? `${SESSIONS[s].label} MVP 第 ${Number(i) + 1} 位：${sel.value}` : "已取消", "ok"))
     .catch((err) => toast(`操作失敗：${err.message}`, "error"));
 });

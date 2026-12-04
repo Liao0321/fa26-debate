@@ -424,17 +424,22 @@
 }
 
 /* MVP 拉霸機 */
-.slots { position: absolute; top: 19vh; left: 0; right: 0; z-index: 3; display: flex; justify-content: center; gap: 6vw; }
-.slot { position: relative; width: 32vw; background: #ff8a1f; border: 0.7vh solid #000; box-shadow: 1vh 1vh 0 #000, inset 0 -1.2vh 0 #d9620a; padding: 1.6vh 1.6vw 2vh; display: flex; flex-direction: column; align-items: center; gap: 1.4vh; }
-.slot-top { background: #141414; color: #ffd24d; padding: 0.8vh 1.6vw; border: 0.4vh solid #ffd24d; }
-.slot-label { font-size: clamp(20px, 2.2vw, 44px); font-weight: 900; }
-.slot-lights { display: flex; gap: 1vw; }
+/*   上午場、下午場各一組，每組兩台 */
+.slots { position: absolute; top: 20vh; left: 0; right: 0; z-index: 3; display: flex; justify-content: center; gap: 4vw; }
+.slot-group { display: flex; flex-direction: column; align-items: center; gap: 1.6vh; }
+.slot-group-label { background: #141414; color: #ffd24d; border: 0.4vh solid #ffd24d; box-shadow: 0.6vh 0.6vh 0 #000; padding: 0.5vh 2vw; font-size: clamp(18px, 1.9vw, 40px); font-weight: 900; }
+.slot-group-row { display: flex; gap: 4.4vw; }
+.cer-mvp .cer-award { bottom: 10vh; padding: 1vh 2.6vw; font-size: clamp(24px, 3vw, 60px); }
+.slot { position: relative; width: 18vw; background: #ff8a1f; border: 0.7vh solid #000; box-shadow: 1vh 1vh 0 #000, inset 0 -1.2vh 0 #d9620a; padding: 1.6vh 1.6vw 2vh; display: flex; flex-direction: column; align-items: center; gap: 1.4vh; }
+.slot-top { background: #141414; color: #ffd24d; padding: 0.4vh 1.2vw; border: 0.4vh solid #ffd24d; }
+.slot-label { font-size: clamp(12px, 1.1vw, 24px); font-weight: 900; letter-spacing: 0.1em; }
+.slot-lights { display: flex; gap: 0.9vw; }
 .slot-lights i { width: 1.2vh; height: 1.2vh; background: #fff6d6; animation: blink 0.8s steps(1) infinite; }
 .slot-lights i:nth-child(2n) { animation-delay: 0.4s; background: #ffd24d; }
 .slot.spinning .slot-lights i { animation-duration: 0.25s; }
-.slot-window { position: relative; width: 100%; height: 14vh; overflow: hidden; background: #fff; border: 0.6vh solid #000; }
+.slot-window { position: relative; width: 100%; height: 12vh; overflow: hidden; background: #fff; border: 0.6vh solid #000; }
 .slot-strip { will-change: transform; }
-.slot-item { height: 14vh; display: flex; align-items: center; justify-content: center; font-size: min(8vh, 4.4vw); font-weight: 900; color: var(--ink); white-space: nowrap; }
+.slot-item { height: 12vh; display: flex; align-items: center; justify-content: center; font-size: min(6.4vh, 2.9vw); font-weight: 900; color: var(--ink); white-space: nowrap; }
 .slot.spinning .slot-strip { filter: blur(0.15vh); }
 .slot-glass { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(rgba(0, 0, 0, 0.28), transparent 30%, transparent 70%, rgba(0, 0, 0, 0.28)); }
 .slot.stopped .slot-window { animation: win-flash 0.5s steps(1) 4; }
@@ -442,11 +447,11 @@
 @keyframes win-flash { 50% { background: #ffd24d; } }
 .slot-role { min-height: 1.4em; font-size: 1.3em; font-weight: 900; color: #000; visibility: hidden; }
 .slot.stopped .slot-role { visibility: visible; animation: pop-in 0.5s cubic-bezier(.2, .8, .3, 1.4) both; }
-.slot-lever { position: absolute; right: -3.4vw; top: 22%; width: 2.6vw; height: 16vh; }
+.slot-lever { position: absolute; right: -3.2vw; top: 22%; width: 2.4vw; height: 13vh; }
 .slot-lever i { position: absolute; left: 50%; bottom: 0; width: 0.8vw; height: 100%; background: #9a948c; border: 0.3vh solid #000; transform-origin: bottom; transform: translateX(-50%); transition: transform 0.35s; }
-.slot-lever b { position: absolute; left: 50%; top: -2vh; width: 2.6vw; height: 2.6vw; background: #e5484d; border: 0.4vh solid #000; transform: translateX(-50%); transition: top 0.35s; }
+.slot-lever b { position: absolute; left: 50%; top: -2vh; width: 2.4vw; height: 2.4vw; background: #e5484d; border: 0.4vh solid #000; transform: translateX(-50%); transition: top 0.35s; }
 .slot.pull .slot-lever i { transform: translateX(-50%) scaleY(0.35); transition-delay: 0s; }
-.slot.pull .slot-lever b { top: 9vh; }
+.slot.pull .slot-lever b { top: 7vh; }
 .slot.spinning .slot-lever i, .slot.stopped .slot-lever i { transform: translateX(-50%); }
 .slot.spinning .slot-lever b, .slot.stopped .slot-lever b { top: -2vh; }
 .cer-flowers .cer-award { bottom: auto; top: 24vh; padding: 1vh 2.4vw; font-size: clamp(22px, 2.7vw, 54px); }
