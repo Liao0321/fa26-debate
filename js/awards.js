@@ -73,6 +73,19 @@ export function manualResult(prev, winner) {
   return { ...(prev || {}), winner, decidedBy: "manual", ...flowerCounts({ pro: 1, con: 1 }, winner) };
 }
 
+// 「頒獎回顧」公開版本（debate_awards/public）：只留投影動畫要用的欄位
+//   不放 voters（票數）、computedAt；候選人本來就只有名字和身分
+export function publicAwards(a) {
+  const ses = (r) => (r ? { winner: r.winner || null, decidedBy: r.decidedBy || null, flowers: r.flowers || null, tomatoes: r.tomatoes || null, avg: r.avg || null } : null);
+  return {
+    published: true,
+    am: ses(a?.am),
+    pm: ses(a?.pm),
+    mvp: { am: mvpPicks(a, "am"), pm: mvpPicks(a, "pm") },
+    candidates: { am: a?.candidates?.am || [], pm: a?.candidates?.pm || [] },
+  };
+}
+
 // 每一場選幾位 MVP
 export const MVP_PER_SESSION = 2;
 

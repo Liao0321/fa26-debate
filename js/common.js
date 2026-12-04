@@ -29,7 +29,7 @@ export const COL = {
   live: "debate_live",         // 即時狀態
   votes: "debate_votes",       // 評分
   comments: "debate_comments", // 留言
-  awards: "debate_awards",     // MVP
+  awards: "debate_awards",     // 頒獎結果（results 只有控制者能讀；public 是老師按「公開」後給大家看的版本）
   clock: "debate_clock",       // 校時用的暫存文件（每人一份）
 };
 
@@ -287,10 +287,14 @@ export const PAGES = [
   { id: "vote", href: "vote.html", label: "評分", desc: "每輪休息時幫正反方打分數", stage: 4, show: (p) => !!p },
   { id: "comments", href: "comments.html", label: "留言牆", desc: "留言、幫別人的留言按讚", stage: 5, show: (p) => !!p },
   { id: "team", href: "team.html", label: "選手頁", desc: "打開簡報、選發言人、我說完了", stage: 3, show: (p) => p && (p.team || p.isAdmin) },
+  { id: "recap", href: "ceremony.html", label: "頒獎回顧", desc: "重播頒獎動畫、錄成影片", stage: 1, show: (p) => recapPublished || !!p?.canControl },
   { id: "control", href: "control.html", label: "主控台", desc: "控制流程、計時、投票、留言", stage: 2, show: (p) => p && p.canControl },
   { id: "display", href: "display.html", label: "投影畫面", desc: "投影電腦全螢幕開這頁（會開新分頁）", newTab: true, stage: 2, show: (p) => p && p.isAdmin },
   { id: "admin", href: "admin.html", label: "後台", desc: "名單、題目、組名、加權設定", stage: 1, show: (p) => p && p.isAdmin },
 ];
+
+// 「頒獎回顧」分頁：老師在主控台按「公開」之後（debate_awards/public 存在），選單才會出現
+let recapPublished = false;
 
 export function pageReady(page) {
   return page.stage <= BUILT_STAGE;
@@ -349,6 +353,12 @@ export function startPage({ active, onProfile = () => {} }) {
 
   // 頁首的活動名稱跟著後台設定
   watchSettings((s) => { settings = s; renderHeader(active, profile, settings); });
+  onSnapshot(doc(db, COL.awards, "public"), (snap) => {
+    const v = snap.exists() && snap.data().published === true;
+    if (v === recapPublished) return;
+    recapPublished = v;
+    renderHeader(active, profile, settings);
+  }, () => {});
 
   let stopRoster = null;
   onAuthStateChanged(auth, (user) => {

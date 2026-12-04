@@ -456,3 +456,22 @@
 .slot.spinning .slot-lever b, .slot.stopped .slot-lever b { top: -2vh; }
 .cer-flowers .cer-award { bottom: auto; top: 24vh; padding: 1vh 2.4vw; font-size: clamp(22px, 2.7vw, 54px); }
 .d-rehearsal { background: var(--yellow); color: var(--ink); font-weight: 900; padding: 0 0.6em; margin-right: 0.8em; }
+
+/* ============================================================
+   頒獎回顧（ceremony.html）：任何人都能重播頒獎動畫、錄成影片
+   ============================================================ */
+.rc-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+.recap-body.is-recording .screen-toolbar { transform: translateY(-100%); opacity: 0; pointer-events: none; }
+.recap-body.is-recording { cursor: none; }
+.rc-rec {
+  position: fixed; right: 2vw; bottom: 2vh; z-index: 70;
+  background: var(--red); color: #fff; font-weight: 900; font-size: 14px; padding: 6px 12px;
+}
+/* 手機直拿：動畫是照 16:9 投影畫面設計的，提醒橫過來看 */
+.rc-rotate { display: none; }
+@media (orientation: portrait) and (max-width: 700px) {
+  .rc-rotate {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 70;
+    background: var(--ink); color: #fff; text-align: center; font-size: 14px; padding: 8px;
+  }
+}
