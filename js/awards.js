@@ -4,10 +4,10 @@
 //   am / pm: { winner: "pro"|"con"|null, decidedBy, flowers: {pro, con}, tomatoes: {pro, con}, avg: {pro, con}, voters }
 //            avg：每個人給的 1~5 分算加權平均（評審、主持人照倍數算），投影畫面在花堆下面顯示「4.3 / 5」
 //   candidates: { am: [{ name, role }], pm: [...] }   MVP 拉霸機上轉的名字（選手、主持人、評審）
-//   mvp: { am: "名字", pm: "名字" }
+//   mvp: { am: ["名字", "名字"], pm: ["名字", "名字"] }   每一場選 2 位（舊資料是一個字串，讀的時候會自動轉成陣列）
 //   computedAt
 //
-// debate_live/state.ceremonyStep：0 開場、1 上午場優勝、2 下午場優勝、3 兩位 MVP
+// debate_live/state.ceremonyStep：0 開場、1 上午場優勝、2 下午場優勝、3 四位 MVP（上午場、下午場各兩位）
 // debate_live/state.ceremonyAt：按下那一步的時間（投影畫面用來判斷要不要播動畫）
 
 import { roleOf } from "./votes.js";
@@ -16,7 +16,7 @@ export const CEREMONY_STEPS = [
   { step: 0, label: "開場", short: "開場" },
   { step: 1, label: "揭曉上午場優勝", short: "上午場優勝", session: "am" },
   { step: 2, label: "揭曉下午場優勝", short: "下午場優勝", session: "pm" },
-  { step: 3, label: "揭曉兩位 MVP", short: "MVP" },
+  { step: 3, label: "揭曉四位 MVP", short: "MVP" },
 ];
 
 export const ROLE_TEXT = { pro: "正方選手", con: "反方選手", host: "主持人", judge: "評審" };
@@ -71,6 +71,17 @@ export function sessionResult(tally) {
 // 平手時老師指定優勝組（不用重新計算）：指定的那組 11 朵花，另一組 9 朵；平均分沿用原本算好的
 export function manualResult(prev, winner) {
   return { ...(prev || {}), winner, decidedBy: "manual", ...flowerCounts({ pro: 1, con: 1 }, winner) };
+}
+
+// 每一場選幾位 MVP
+export const MVP_PER_SESSION = 2;
+
+// 讀某一場的 MVP，一律回傳長度 MVP_PER_SESSION 的陣列（沒選的是 ""）
+//   相容舊資料：以前 mvp.am 是一個字串
+export function mvpPicks(awards, session) {
+  const v = awards?.mvp?.[session];
+  const list = Array.isArray(v) ? v : v ? [v] : [];
+  return Array.from({ length: MVP_PER_SESSION }, (_, i) => String(list[i] || "").trim());
 }
 
 // MVP 候選人：某一場的選手、主持人、評審（只放名字和身分，不放 email）
